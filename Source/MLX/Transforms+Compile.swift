@@ -298,6 +298,13 @@ final class CompiledFunction: @unchecked (Sendable) {
             mlx_device_free(previousDevice)
         }
 
+        // The cache key is the calling thread's default stream for that device,
+        // and it stays empty on a thread that never asked for one: the GPU and
+        // CPU keys then compare equal. Asking for it creates it.
+        var backendStream = mlx_stream_new()
+        mlx_get_default_stream(&backendStream, Device.defaultDevice().ctx)
+        mlx_stream_free(backendStream)
+
         let innerInputs = arguments + stateInputs
         let innerInputsVector = new_mlx_vector_array(innerInputs)
         defer { mlx_vector_array_free(innerInputsVector) }
