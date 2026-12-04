@@ -42,12 +42,23 @@ struct WiredMemoryTests {
 
     private let mib = 1024 * 1024
 
+    /// `Test.cancel` arrived with Swift 6.3. CI builds with Swift 6.2, where a test
+    /// that cannot run on this machine can only return early.
+    private static func cancelTest(_ reason: Comment) throws {
+        #if compiler(>=6.3)
+            try Test.cancel(reason)
+        #else
+            print("Skipping: \(reason.rawValue)")
+        #endif
+    }
+
     /// Ensures that the manager can coordinate multiple policy groups and that
     /// the applied limit reflects the max across those groups.
     @Test(.wiredMemoryControl) func wiredMemoryPolicyStackingAndCustomPolicies() async throws {
         let maxBytes = GPU.deviceInfo().maxRecommendedWorkingSetSize
         guard maxBytes > 0 else {
-            try Test.cancel("No recommended working set size available.")
+            try Self.cancelTest("No recommended working set size available.")
+            return
         }
 
         let manager = WiredMemoryManager.makeForTesting()
@@ -72,11 +83,13 @@ struct WiredMemoryTests {
 
         let events = try await collectedEvents
         guard !events.isEmpty else {
-            try Test.cancel("Wired memory events not available in this build.")
+            try Self.cancelTest("Wired memory events not available in this build.")
+            return
         }
 
         if events.contains(where: { $0.kind == .limitApplyFailed }) {
-            try Test.cancel("Wired limit updates failed on this device.")
+            try Self.cancelTest("Wired limit updates failed on this device.")
+            return
         }
 
         guard let baseline = events.first(where: { $0.kind == .baselineCaptured })?.baseline else {
@@ -164,11 +177,13 @@ struct WiredMemoryTests {
 
         let events = try await collectedEvents
         guard !events.isEmpty else {
-            try Test.cancel("Wired memory events not available in this build.")
+            try Self.cancelTest("Wired memory events not available in this build.")
+            return
         }
 
         if events.contains(where: { $0.kind == .limitApplyFailed }) {
-            try Test.cancel("Wired limit updates failed on this device.")
+            try Self.cancelTest("Wired limit updates failed on this device.")
+            return
         }
 
         guard let baseline = events.first(where: { $0.kind == .baselineCaptured })?.baseline else {
@@ -211,11 +226,13 @@ struct WiredMemoryTests {
 
         let events = try await collectedEvents
         guard !events.isEmpty else {
-            try Test.cancel("Wired memory events not available in this build.")
+            try Self.cancelTest("Wired memory events not available in this build.")
+            return
         }
 
         if events.contains(where: { $0.kind == .limitApplyFailed }) {
-            try Test.cancel("Wired limit updates failed on this device.")
+            try Self.cancelTest("Wired limit updates failed on this device.")
+            return
         }
 
         guard let baseline = events.first(where: { $0.kind == .baselineCaptured })?.baseline else {
@@ -258,11 +275,13 @@ struct WiredMemoryTests {
 
         let events = try await collectedEvents
         guard !events.isEmpty else {
-            try Test.cancel("Wired memory events not available in this build.")
+            try Self.cancelTest("Wired memory events not available in this build.")
+            return
         }
 
         if events.contains(where: { $0.kind == .limitApplyFailed }) {
-            try Test.cancel("Wired limit updates failed on this device.")
+            try Self.cancelTest("Wired limit updates failed on this device.")
+            return
         }
 
         guard let baseline = events.first(where: { $0.kind == .baselineCaptured })?.baseline else {
@@ -332,11 +351,13 @@ struct WiredMemoryTests {
 
         let events = try await collectedEvents
         guard !events.isEmpty else {
-            try Test.cancel("Wired memory events not available in this build.")
+            try Self.cancelTest("Wired memory events not available in this build.")
+            return
         }
 
         if events.contains(where: { $0.kind == .limitApplyFailed }) {
-            try Test.cancel("Wired limit updates failed on this device.")
+            try Self.cancelTest("Wired limit updates failed on this device.")
+            return
         }
 
         guard let baseline = events.first(where: { $0.kind == .baselineCaptured })?.baseline else {
@@ -423,11 +444,13 @@ struct WiredMemoryTests {
 
         let events = try await collectedEvents
         guard !events.isEmpty else {
-            try Test.cancel("Wired memory events not available in this build.")
+            try Self.cancelTest("Wired memory events not available in this build.")
+            return
         }
 
         if events.contains(where: { $0.kind == .limitApplyFailed }) {
-            try Test.cancel("Wired limit updates failed on this device.")
+            try Self.cancelTest("Wired limit updates failed on this device.")
+            return
         }
     }
 
@@ -490,11 +513,13 @@ struct WiredMemoryTests {
 
             let events = try await collectedEvents
             guard !events.isEmpty else {
-                try Test.cancel("Wired memory events not available in this build.")
+                try Self.cancelTest("Wired memory events not available in this build.")
+                return
             }
 
             if events.contains(where: { $0.kind == .limitApplyFailed }) {
-                try Test.cancel("Wired limit updates failed on this device.")
+                try Self.cancelTest("Wired limit updates failed on this device.")
+                return
             }
 
             guard let baseline = events.first(where: { $0.kind == .baselineCaptured })?.baseline
