@@ -126,7 +126,7 @@ struct TransformTests {
         expectEqual(r1, r3)
     }
 
-    func testCompileHonorsScopedDefaultDevice() {
+    @Test func compileHonorsScopedDefaultDevice() {
         // A function traced on the GPU must not be reused inside a CPU-scoped
         // call: the backend caches compiled graphs per default stream, so the
         // CPU call has to retrace for its own stream.
@@ -140,23 +140,23 @@ struct TransformTests {
         let i2 = MLXRandom.normal([20, 20])
         let expected = square(i1 * i2)
 
-        assertEqual(compiled([i1, i2])[0], expected)
-        XCTAssertEqual(traces, 1)
+        expectEqual(compiled([i1, i2])[0], expected)
+        #expect(traces == 1)
 
         let cpuResult = Device.withDefaultDevice(.cpu) {
             let r = compiled([i1, i2])[0]
             eval(r)
             return r
         }
-        assertEqual(cpuResult, expected)
-        XCTAssertEqual(traces, 2)
+        expectEqual(cpuResult, expected)
+        #expect(traces == 2)
 
         // Back on the GPU, the original entry is reused.
-        assertEqual(compiled([i1, i2])[0], expected)
-        XCTAssertEqual(traces, 2)
+        expectEqual(compiled([i1, i2])[0], expected)
+        #expect(traces == 2)
     }
 
-    func testCompiledKernelsDifferByInputDtype() {
+    @Test func compiledKernelsDifferByInputDtype() {
         // bf16 and f16 inputs upcast to float32 give the same fused graph, so
         // only the input dtypes tell the two kernels apart.
         let compiled = compile { (inputs: [MLXArray]) -> [MLXArray] in
@@ -168,7 +168,7 @@ struct TransformTests {
         for dtype in [DType.bfloat16, .float16] {
             let x = values.asType(dtype)
             let expected = exp(values) * values
-            assertEqual(compiled([x])[0], expected)
+            expectEqual(compiled([x])[0], expected)
         }
     }
 
