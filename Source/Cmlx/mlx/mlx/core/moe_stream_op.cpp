@@ -50,10 +50,10 @@ public:
     ) : Primitive(s), active_expert_(active_expert), streamer_(streamer), expert_offsets_(expert_offsets) {}
     
     void eval_gpu(const std::vector<array>& inputs, std::vector<array>& outputs) override {
+        // The expert is read into unified memory on this thread and nothing is
+        // encoded here. The operations that consume the output keep it alive, so
+        // it must not be registered as a temporary of the command encoder.
         eval_impl(inputs, outputs);
-        
-        auto& d = metal::device(mlx::core::Device::gpu);
-        metal::get_command_encoder(stream()).add_temporary(outputs[0]);
     }
     
     void eval_cpu(const std::vector<array>& inputs, std::vector<array>& outputs) override {
