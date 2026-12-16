@@ -172,6 +172,7 @@ let noCudaCmlxExcludes = [
         .define("_METAL_"),
         .define("SWIFTPM_BUNDLE", to: "\"mlx-swift_Cmlx\""),
         .define("METAL_PATH", to: "\"default.metallib\""),
+        releaseWithoutDebugChecks,
     ]
 
     let linkerSettings: [LinkerSetting] = [
