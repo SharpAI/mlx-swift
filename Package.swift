@@ -13,6 +13,9 @@ let cudaBuildPlugins: [Target.PluginUsage] = []
 let cudaPackageDependencies: [Package.Dependency] = []
 let cudaTargets: [Target] = []
 
+/// Leaves out mlx's debug-only checks in release builds, as its CMake build does.
+let releaseWithoutDebugChecks: CXXSetting = .define("NDEBUG", .when(configuration: .release))
+
 let noMetalCmlxExcludes = [
     // Exclude Metal backend files, but keep no_metal.cpp for stubs
     // "mlx/mlx/backend/metal/no_metal.cpp",
@@ -118,7 +121,7 @@ let noCudaCmlxExcludes = [
 
         ] + noMetalCmlxExcludes + noCudaCmlxExcludes
 
-    cxxSettings = []
+    cxxSettings = [releaseWithoutDebugChecks]
 
     linkerSettings = [
         .linkedLibrary("gfortran", .when(platforms: [.linux])),
@@ -169,6 +172,7 @@ let noCudaCmlxExcludes = [
         .define("_METAL_"),
         .define("SWIFTPM_BUNDLE", to: "\"mlx-swift_Cmlx\""),
         .define("METAL_PATH", to: "\"default.metallib\""),
+        releaseWithoutDebugChecks,
     ]
 
     let linkerSettings: [LinkerSetting] = [
