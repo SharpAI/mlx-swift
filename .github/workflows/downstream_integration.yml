@@ -45,7 +45,27 @@ jobs:
       - name: Install MLX Metal library
         run: |
           python3 -m venv /tmp/mlx_venv
-          /tmp/mlx_venv/bin/pip install --quiet mlx
+          # The mlx wheel's mlx.metallib must match the mlx core compiled into this build.
+          # A newer wheel (e.g. 0.33.0 vs core 0.32.5) yields wrong numerics in QwenVLMPromptCacheTests.
+          # So pin the wheel to the version read from the core's version.h (relative to the workspace root).
+          VH=SwiftLM/mlx-swift/Source/Cmlx/mlx/mlx/version.h
+          MAJOR=$(awk '/^#define MLX_VERSION_MAJOR /{print $3; exit}' "$VH" 2>/dev/null)
+          MINOR=$(awk '/^#define MLX_VERSION_MINOR /{print $3; exit}' "$VH" 2>/dev/null)
+          PATCH=$(awk '/^#define MLX_VERSION_PATCH /{print $3; exit}' "$VH" 2>/dev/null)
+          MLX_PIN=""
+          if [ -n "$MAJOR" ] && [ -n "$MINOR" ] && [ -n "$PATCH" ]; then
+            MLX_PIN="$MAJOR.$MINOR.$PATCH"
+          fi
+          if [ -n "$MLX_PIN" ]; then
+            echo "Installing mlx==$MLX_PIN to match the compiled core"
+            /tmp/mlx_venv/bin/pip install --quiet "mlx==$MLX_PIN" || {
+              echo "::warning::mlx==$MLX_PIN failed to install; falling back to latest mlx"
+              /tmp/mlx_venv/bin/pip install --quiet mlx
+            }
+          else
+            echo "::warning::could not read MLX version from $VH; installing latest mlx"
+            /tmp/mlx_venv/bin/pip install --quiet mlx
+          fi
           METALLIB=$(echo /tmp/mlx_venv/lib/python*/site-packages/mlx/lib/mlx.metallib)
           # Make it available system-wide for all subsequent steps
           sudo cp "$METALLIB" /usr/local/lib/mlx.metallib || true
